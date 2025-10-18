@@ -28,10 +28,15 @@
   "manifest": {
     "host_permissions": [
       "https://cs.money/*",
+      "https://*.cs.money/*",
       "https://buff.163.com/*",
+      "https://*.buff.163.com/*",
       "https://*.csfloat.com/*",
-      "https://csfloat.com/*",
-      "https://steamcommunity.com/market/*"
+      "https://csfloat.com/*"
+    ],
+    "permissions": [
+      "webRequest",
+      "storage"
     ]
   }
 }

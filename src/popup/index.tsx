@@ -1,160 +1,101 @@
-import { useState } from "react"
-import "../style.css"
+import { useState, useEffect } from "react";
+import { Storage } from "@plasmohq/storage";
+import type { ServerConfig } from "~src/types/interceptor";
+import { getServerConfig, setServerConfig, DEFAULT_SERVER_CONFIG } from "~src/config/server";
+import "~src/style.css";
 
-export default function IndexPopup() {
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+function IndexPopup() {
+  const [config, setConfig] = useState<ServerConfig>(DEFAULT_SERVER_CONFIG);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    loadConfig();
+  }, []);
+
+  const loadConfig = async () => {
+    const serverConfig = await getServerConfig();
+    setConfig(serverConfig);
+  };
+
+  const handleSave = async () => {
+    await setServerConfig(config);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
 
   return (
-    <div style={{
-      width: "350px",
-      minHeight: "400px",
-      background: "linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%)",
-      color: "#f8f9fa",
-      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif"
+    <div style={{ 
+      minWidth: '400px', 
+      padding: '20px',
+      fontFamily: 'system-ui, -apple-system, sans-serif'
     }}>
-      <div style={{ padding: "24px" }}>
-        <div style={{ textAlign: "center", marginBottom: "32px" }}>
-          <h1 style={{ 
-            fontSize: "1.75rem", 
-            fontWeight: "700",
-            margin: "0 0 8px 0",
-            background: "linear-gradient(135deg, #4c6ef5 0%, #7c3aed 100%)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            backgroundClip: "text"
-          }}>
-            Trade Hub
-          </h1>
-          <p style={{ 
-            margin: 0, 
-            color: "#adb5bd", 
-            fontSize: "0.9rem",
-            opacity: 0.8
-          }}>
-            Your trading dashboard
-          </p>
-        </div>
+      <h2 style={{ marginTop: 0 }}>Request Interceptor</h2>
+      
+      <div style={{ marginBottom: '15px' }}>
+        <label style={{ display: 'block', marginBottom: '5px', fontWeight: 500 }}>
+          Server Endpoint
+        </label>
+        <input
+          type="text"
+          value={config.endpoint}
+          onChange={(e) => setConfig({ ...config, endpoint: e.target.value })}
+          style={{
+            width: '100%',
+            padding: '8px',
+            border: '1px solid #ddd',
+            borderRadius: '4px',
+            fontSize: '14px'
+          }}
+          placeholder="http://localhost:3000/api/intercepted-requests"
+        />
+      </div>
 
-        <div style={{ 
-          display: "flex", 
-          flexDirection: "column", 
-          gap: "16px" 
-        }}>
-          <a 
-            href="newtab.html"
-            style={{
-              padding: "16px 20px",
-              backgroundColor: "#1e1e3f",
-              border: "1px solid #4a5568",
-              borderRadius: "12px",
-              textDecoration: "none",
-              color: "#f8f9fa",
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              transition: "all 0.2s ease",
-              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)"
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "#16213e"
-              e.currentTarget.style.borderColor = "#4c6ef5"
-              e.currentTarget.style.transform = "translateY(-2px)"
-              e.currentTarget.style.boxShadow = "0 4px 16px rgba(76, 110, 245, 0.2)"
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "#1e1e3f"
-              e.currentTarget.style.borderColor = "#4a5568"
-              e.currentTarget.style.transform = "translateY(0)"
-              e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.3)"
-            }}
-          >
-            <div style={{
-              width: "40px",
-              height: "40px",
-              backgroundColor: "#4c6ef5",
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "1.2rem"
-            }}>
-              🏠
-            </div>
-            <div>
-              <div style={{ fontWeight: "600", fontSize: "1rem" }}>Dashboard</div>
-              <div style={{ fontSize: "0.85rem", color: "#adb5bd", opacity: 0.8 }}>
-                Open trading dashboard
-              </div>
-            </div>
-          </a>
+      <div style={{ marginBottom: '15px' }}>
+        <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={config.enabled}
+            onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}
+            style={{ marginRight: '8px' }}
+          />
+          <span>Enable interception</span>
+        </label>
+      </div>
 
-          <a 
-            href="options.html"
-            style={{
-              padding: "16px 20px",
-              backgroundColor: "#1e1e3f",
-              border: "1px solid #4a5568",
-              borderRadius: "12px",
-              textDecoration: "none",
-              color: "#f8f9fa",
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              transition: "all 0.2s ease",
-              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)"
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "#16213e"
-              e.currentTarget.style.borderColor = "#4c6ef5"
-              e.currentTarget.style.transform = "translateY(-2px)"
-              e.currentTarget.style.boxShadow = "0 4px 16px rgba(76, 110, 245, 0.2)"
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "#1e1e3f"
-              e.currentTarget.style.borderColor = "#4a5568"
-              e.currentTarget.style.transform = "translateY(0)"
-              e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.3)"
-            }}
-          >
-            <div style={{
-              width: "40px",
-              height: "40px",
-              backgroundColor: "#7c3aed",
-              borderRadius: "10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "1.2rem"
-            }}>
-              ⚙️
-            </div>
-            <div>
-              <div style={{ fontWeight: "600", fontSize: "1rem" }}>Settings</div>
-              <div style={{ fontSize: "0.85rem", color: "#adb5bd", opacity: 0.8 }}>
-                Configure your preferences
-              </div>
-            </div>
-          </a>
-        </div>
+      <button
+        onClick={handleSave}
+        style={{
+          width: '100%',
+          padding: '10px',
+          backgroundColor: config.enabled ? '#4CAF50' : '#9E9E9E',
+          color: 'white',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer',
+          fontSize: '14px',
+          fontWeight: 500
+        }}
+      >
+        {saved ? '✓ Saved!' : 'Save Configuration'}
+      </button>
 
-        <div style={{ 
-          marginTop: "24px", 
-          padding: "16px", 
-          backgroundColor: "#16213e", 
-          borderRadius: "10px",
-          border: "1px solid #2d3748"
-        }}>
-          <div style={{ 
-            fontSize: "0.8rem", 
-            color: "#adb5bd", 
-            textAlign: "center",
-            opacity: 0.7
-          }}>
-            Version 0.0.1 • Steam Trading Extension
-          </div>
-        </div>
+      <div style={{ 
+        marginTop: '20px', 
+        padding: '12px', 
+        backgroundColor: '#f5f5f5',
+        borderRadius: '4px',
+        fontSize: '12px'
+      }}>
+        <strong>Monitored Sites:</strong>
+        <ul style={{ margin: '8px 0 0 0', paddingLeft: '20px' }}>
+          <li>csfloat.com</li>
+          <li>cs.money</li>
+          <li>buff.163.com</li>
+        </ul>
       </div>
     </div>
-  )
+  );
 }
+
+export default IndexPopup;
+
