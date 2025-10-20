@@ -1,131 +1,111 @@
-import type { 
-  InterceptedRequest, 
-  InterceptedResponse, 
-  InterceptedData 
-} from "~src/types/interceptor";
-import { detectMarketplace, MARKETPLACE_PATTERNS } from "~src/utils/marketplace-detector";
-import { sendToServer } from "~src/utils/server-sender";
+import type { Extension } from '@/lib/@typings/ExtensionTypes';
+import { EVENT_URL_CHANGED, WEBSITE_URL } from '@/lib/util/globals';
+import { executeInjection, INJECTION_DOMAINS } from '@/background/scripting/injectionhandler';
+import { ExtensionStorage } from '@/lib/util/storage';
 
-// Store pending requests to match with responses
-const pendingRequests = new Map<string, InterceptedRequest>();
-const responseBodyCache = new Map<string, any>();
+// Check whether new version is installed
+chrome.runtime.onInstalled.addListener(async (details) => {
+	if (details.reason === 'install') {
+		console.log('[Interceptor] First install of interceptor, enjoy the extension!');
 
-// Listen for messages from content scripts (response bodies)
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === 'INTERCEPTED_RESPONSE_BODY') {
-    const { data } = message;
-    const marketplace = detectMarketplace(data.url);
-    
-    if (marketplace) {
-      console.log(`[Interceptor] Received response body from content script: ${data.url}`);
-      // Store response body with URL as key
-      responseBodyCache.set(data.url, data.body);
-      
-      // Clean up old entries after 5 seconds
-      setTimeout(() => {
-        responseBodyCache.delete(data.url);
-      }, 5000);
-    }
-    
-    sendResponse({ success: true });
-  }
-  return true;
+		// set default settings
+	} else if (details.reason === 'update') {
+		const thisVersion = chrome.runtime.getManifest().version;
+		console.log('[Interceptor] Updated from version ' + details.previousVersion + ' to ' + thisVersion + '!');
+	}
 });
 
-// Helper to generate unique request ID
-function generateRequestId(details: chrome.webRequest.WebRequestDetails): string {
-  return `${details.requestId}-${details.timeStamp}`;
-}
+const urlsToListenFor = ['https://csfloat.com', 'https://skinport.com', 'https://skinbid.com'];
 
-// Intercept requests before they are sent
-chrome.webRequest.onBeforeRequest.addListener(
-  (details) => {
-    const marketplace = detectMarketplace(details.url);
-    if (!marketplace) return;
+// prevent spamming the same URL
+// url -> timestamp
+const lastSentMessage: Record<string, number> = {};
+const injectedTabs: Record<number, { hostname: string; time: number }> = {};
 
-    const requestId = generateRequestId(details);
-    const interceptedRequest: InterceptedRequest = {
-      id: requestId,
-      url: details.url,
-      method: details.method,
-      timestamp: details.timeStamp,
-      marketplace,
-      requestBody: details.requestBody,
-    };
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+	if (!tab.url) {
+		return;
+	}
+	console.log('[Interceptor] Tab updated:', changeInfo, tab);
 
-    pendingRequests.set(requestId, interceptedRequest);
-    console.log(`[Interceptor] Request intercepted: ${details.method} ${details.url}`);
-  },
-  { urls: MARKETPLACE_PATTERNS },
-  ['requestBody']
-);
+	// if (tab.status === 'loading' || !tab.title) {
+	// 	return;
+	// }
 
-// Capture request headers
-chrome.webRequest.onBeforeSendHeaders.addListener(
-  (details) => {
-    const requestId = generateRequestId(details);
-    const request = pendingRequests.get(requestId);
-    
-    if (request) {
-      request.requestHeaders = details.requestHeaders;
-    }
-  },
-  { urls: MARKETPLACE_PATTERNS },
-  ['requestHeaders']
-);
+	// Handle script injection for supported trading sites
+	if (!tab.url.includes('cdn.swap.gg') && INJECTION_DOMAINS.some((domain) => tab.url!.includes(domain))) {
+		const hostname = new URL(tab.url).hostname;
+		// if within last 1 second, don't inject
+		if (!injectedTabs[tabId] || injectedTabs[tabId].hostname !== hostname || Date.now() - injectedTabs[tabId].time > 1000) {
+			injectedTabs[tabId] = { hostname, time: Date.now() };
+			const delay = hostname === 'bitskins.com' ? 1000 : 0;
+			setTimeout(() => {
+				executeInjection(tabId, tab.url!);
+			}, delay);
+			if (hostname === 'csfloat.com') {
+				setTimeout(() => {
+					executeInjection(tabId, tab.url!);
+				}, 200);
+			}
+		}
+	}
 
-// Capture response headers
-chrome.webRequest.onHeadersReceived.addListener(
-  (details) => {
-    const marketplace = detectMarketplace(details.url);
-    if (!marketplace) return;
+	// Handle URL change messages for specific sites
+	if (urlsToListenFor.some((url) => tab.url!.startsWith(url))) {
+		if (lastSentMessage[tab.url] && Date.now() - lastSentMessage[tab.url] < 200) {
+			console.log('[Interceptor] URL changed to: ', tab.url, ' but not sending message because it was sent less than 200ms ago');
+			return;
+		}
+		const url = new URL(tab.url);
+		const state: Extension.URLState = {
+			site: url.hostname,
+			path: url.pathname,
+			search: url.search,
+			hash: url.hash,
+		};
+		console.log('[Interceptor] URL changed to: ', state);
 
-    const requestId = generateRequestId(details);
-    const request = pendingRequests.get(requestId);
+		// retry sending the message if no receiver is found
+		const sendMessageWithRetry = async (retryCount = 0) => {
+			lastSentMessage[tab.url!] = Date.now();
+			try {
+				await chrome.tabs.sendMessage(tabId, {
+					type: EVENT_URL_CHANGED,
+					state,
+				});
+			} catch (error) {
+				// Retry up to 3 times
+				if (retryCount < 3) {
+					console.log(`[Interceptor] Message send failed, retrying (${retryCount + 1}/3)...`);
+					setTimeout(() => sendMessageWithRetry(retryCount + 1), 1000); // Retry after 1 second
+				} else {
+					console.error('[Interceptor] Failed to send message after 3 retries:', error);
+				}
+			}
+		};
 
-    if (request) {
-      const interceptedResponse: InterceptedResponse = {
-        id: requestId,
-        url: details.url,
-        statusCode: details.statusCode || 0,
-        timestamp: details.timeStamp,
-        marketplace,
-        responseHeaders: details.responseHeaders,
-      };
+		sendMessageWithRetry();
+	}
+});
 
-      // Check if we have response body from content script
-      const responseBody = responseBodyCache.get(details.url);
-      if (responseBody) {
-        interceptedResponse.responseBody = responseBody;
-        responseBodyCache.delete(details.url);
-      }
+chrome.runtime.onMessageExternal.addListener((request, sender, sendResponse) => {
+	console.log('Received message from external extension', request, sender);
 
-      const interceptedData: InterceptedData = {
-        request,
-        response: interceptedResponse,
-      };
+	if (sender.origin !== WEBSITE_URL) {
+		sendResponse({ success: false, message: 'Invalid origin' });
+		return;
+	}
 
-      // Send to server
-      sendToServer(interceptedData);
-      
-      // Clean up
-      pendingRequests.delete(requestId);
-    }
-  },
-  { urls: MARKETPLACE_PATTERNS },
-  ['responseHeaders']
-);
+	const newSettings = request.newSettings;
 
-// Clean up old pending requests (prevent memory leaks)
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, request] of pendingRequests.entries()) {
-    // Remove requests older than 1 minute
-    if (now - request.timestamp > 60000) {
-      pendingRequests.delete(id);
-    }
-  }
-}, 30000); // Run every 30 seconds
+	console.log('[Interceptor] Received new settings: ', newSettings);
+	for (const key in newSettings) {
+		ExtensionStorage.sync.set(key, newSettings[key]);
+	}
+	sendResponse({ success: true });
+});
 
-console.log('[Interceptor] Background service initialized');
 
+chrome.tabs.onRemoved.addListener((tabId) => {
+	delete injectedTabs[tabId];
+});
