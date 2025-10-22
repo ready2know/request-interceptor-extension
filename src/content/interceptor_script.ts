@@ -1,4 +1,5 @@
 import { activateHandler } from '@/lib/handlers/eventhandler';
+import { logger } from '@/lib/util/logger';
 
 export const INJECTION_DOMAINS = [
 	'csfloat.com',
@@ -24,10 +25,10 @@ export const INJECTION_DOMAINS = [
 ];
 
 async function init() {
-	console.time('[Interceptor] init timer');
+	logger.info('Initializing interceptor script');
 
 	if (!INJECTION_DOMAINS.some((domain) => location.hostname.includes(domain))) {
-		console.log('[Interceptor] Not a supported domain: %s', location.hostname);
+		logger.warn(`Not a supported domain: ${location.hostname}`);
 		return;
 	}
 	

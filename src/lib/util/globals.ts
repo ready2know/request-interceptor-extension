@@ -1,3 +1,10 @@
-export const WEBSITE_URL = 'https://betterfloat.com/';
+export const EXTENSION_NAME = 'Interceptor';
 
-export const EVENT_URL_CHANGED = 'Interceptor_URL_CHANGED';
+export const EVENTS = {
+	INTERCEPTED_REQUEST: 'INTERCE_INTERCEPTED_REQUEST',
+	SEND_TO_BACKGROUND: 'Interceptor_SEND_TO_BACKGROUND',
+};
+
+export const MESSAGES = {
+	FORWARD_REQUEST: 'forwardRequest',
+};

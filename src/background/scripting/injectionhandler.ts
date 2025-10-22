@@ -1,4 +1,5 @@
 import { addScript } from '@/lib/util/inject';
+import { logger } from '@/lib/util/logger';
 
 /**
  * Trading sites that support Interceptor injection
@@ -44,6 +45,6 @@ export function executeInjection(tabId: number, url: string) {
 			world: 'MAIN', // Inject into the main world for better timing
 		})
 		.catch((error) => {
-			console.log('[Interceptor] Injection error (expected for some pages):', error);
+			logger.error(`Injection error (expected for some pages): ${error}`);
 		});
 }

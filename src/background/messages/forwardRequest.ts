@@ -1,4 +1,5 @@
 import type { PlasmoMessaging } from '@plasmohq/messaging';
+import { logger } from '@/lib/util/logger';
 
 export type ForwardRequestBody = {
 	type: string;
@@ -21,7 +22,7 @@ const ALLOWED_URLS = [
 
 
 const handler: PlasmoMessaging.MessageHandler<ForwardRequestBody, ForwardRequestResponse> = async (req, res) => {
-	console.log('[Interceptor] Background received request to forward:', req.body);
+	logger.info(`Background received request to forward: ${req.body}`);
 
 	if(!ALLOWED_URLS.some((url) => req.body?.data.url.includes(url))) return;
 
@@ -45,19 +46,19 @@ const handler: PlasmoMessaging.MessageHandler<ForwardRequestBody, ForwardRequest
 		});
 
 		if (response.ok) {
-			console.log('[Interceptor] Successfully forwarded request to parsing server');
+			logger.info('Successfully forwarded request to parsing server');
 			res.send({
 				success: true,
 			});
 		} else {
-			console.error('[Interceptor] Failed to forward request:', response.status, response.statusText);
+			logger.error(`Failed to forward request: ${response.status}, ${response.statusText}`);
 			res.send({
 				success: false,
 				error: `HTTP ${response.status}: ${response.statusText}`,
 			});
 		}
 	} catch (error) {
-		console.error('[Interceptor] Error forwarding request to parsing server:', error);
+		logger.error(`Error forwarding request to parsing server: ${error}`);
 		res.send({
 			success: false,
 			error: error instanceof Error ? error.message : 'Unknown error',

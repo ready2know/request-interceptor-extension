@@ -1,3 +1,5 @@
+import { logger } from './logger';
+
 export function addScript() {
   let loadNumber = 0;
 
@@ -12,7 +14,7 @@ export function addScript() {
     }
 
     const open = window.XMLHttpRequest.prototype.open;
-    console.log("[Interceptor] Activating HttpRequest Intercept...");
+    logger.info("Activating HttpRequest Intercept...");
 
     window.XMLHttpRequest.prototype.open = function () {
       (<XMLHttpRequest>this).addEventListener("load", (e) => {
@@ -20,7 +22,7 @@ export function addScript() {
         const targetUrl = new URL(target.responseURL);
 
         if (!targetUrl.hostname.includes(location.hostname)) {
-          // console.log('[Interceptor] Ignoring HTTP request to: ' + target.responseURL);
+          logger.info(`Ignoring HTTP request to: ${target.responseURL}`);
           return;
         }
         if (
@@ -37,7 +39,7 @@ export function addScript() {
           try {
             return JSON.parse(text);
           } catch (_) {
-            console.log(
+            logger.error(
               `[Interceptor] Failed to parse JSON for ${target.responseURL} : ${text}`
             );
             return {
@@ -118,7 +120,7 @@ export function addScript() {
     }
 
     const originalFetch = window.fetch;
-    console.log("[Interceptor] Activating Fetch Intercept...");
+    logger.info("Activating Fetch Intercept...");
 
     window.fetch = async function (...args) {
       const response = await originalFetch.apply(this, args);
@@ -166,7 +168,7 @@ export function addScript() {
           })
         );
       } catch (_) {
-        console.log(`[Interceptor] Failed to parse JSON for ${url}`);
+        logger.error(`Failed to parse JSON for ${url}`);
       }
 
       return response;
