@@ -1,8 +1,8 @@
 {
-	"name": "request-interceptor",
-	"displayName": "Request Interceptor",
-	"version": "3.3.16",
-	"description": "Enhance your website experience on 15+ CS2 skin markets!",
+	"name": "cs2-market-tracker",
+	"displayName": "CS2 Market Tracker",
+	"version": "1.0.0",
+	"description": "Track CS2 skin market prices and trends",
 	"scripts": {
 		"preinstall": "lefthook install",
 		"dev": "plasmo dev",
