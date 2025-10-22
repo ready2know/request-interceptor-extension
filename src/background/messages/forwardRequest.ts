@@ -1,5 +1,5 @@
 import { logger } from "@/lib/util/logger"
-
+import { TRACKING_API } from "@/lib/util/globals"
 import type { PlasmoMessaging } from "@plasmohq/messaging"
 
 export type ForwardRequestBody = {
@@ -16,18 +16,13 @@ export type ForwardRequestResponse = {
   error?: string
 }
 
-const ALLOWED_URLS = [
-  "csfloat.com/api/v1/listings",
-  "cs.money/2.0/market/sell-orders"
-]
-
 const handler: PlasmoMessaging.MessageHandler<
   ForwardRequestBody,
   ForwardRequestResponse
 > = async (req, res) => {
   logger.debug(`Background received request to forward: ${JSON.stringify(req.body)}`)
 
-  if (!ALLOWED_URLS.some((url) => req.body?.data.url.includes(url))) {
+  if (!TRACKING_API.some((url) => req.body?.data.url.includes(url))) {
     res.send({
       success: false,
       error: "Not an allowed URL"

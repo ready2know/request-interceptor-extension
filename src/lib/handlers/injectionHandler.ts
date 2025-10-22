@@ -1,4 +1,4 @@
-import { addScript } from '@/lib/util/inject';
+import { addScript } from '~lib/util/requestInterceptor';
 import { logger } from '@/lib/util/logger';
 import { INJECTION_DOMAINS } from '@/lib/util/globals';
 
