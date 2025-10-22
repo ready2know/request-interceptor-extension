@@ -13,6 +13,7 @@ export const INJECTION_DOMAINS = [
   "skinport.com",
   "skinbid.com",
   "buff.market",
+  "buff.163.com",
   "cs.money",
   "dmarket.com",
   "skinbaron.de",
