@@ -1,32 +1,6 @@
 import { addScript } from '@/lib/util/inject';
 import { logger } from '@/lib/util/logger';
-
-/**
- * Trading sites that support Interceptor injection
- * These domains are used by the background script to determine when to inject this script
- */
-export const INJECTION_DOMAINS = [
-	'csfloat.com',
-	'skinport.com',
-	'skinbid.com',
-	'buff.market',
-	'cs.money',
-	'dmarket.com',
-	'skinbaron.de',
-	'bitskins.com',
-	'shadowpay.com',
-	'waxpeer.com',
-	'swap.gg',
-	'white.market',
-	'tradeit.gg',
-	'avan.market',
-	'skinsmonkey.com',
-	'skinout.gg',
-	'gamerpay.gg',
-	'skin.place',
-	'skinswap.com',
-	'skinflow.gg',
-];
+import { INJECTION_DOMAINS } from '@/lib/util/globals';
 
 /**
  * Main injection logic that will be executed in the page context
@@ -34,6 +8,7 @@ export const INJECTION_DOMAINS = [
  */
 export function executeInjection(tabId: number, url: string) {
    if (!INJECTION_DOMAINS.some((domain) => url.includes(domain))) {
+      logger.warn(`Not a supported domain: ${url}`);
       return;
    }
 

@@ -1,6 +1,20 @@
-import { logger } from './logger';
-
 export function addScript() {
+  const logger = {
+    info: (message: string) => {
+      console.info(`[Interceptor] ${message}`);
+    },
+    error: (message: string) => {
+      console.error(`[Interceptor] ${message}`);
+    },
+    debug: (message: string) => {
+      console.debug(`[Interceptor] ${message}`);
+    },
+  }
+
+  const EVENTS = {
+    SEND_TO_BACKGROUND: "SEND_TO_BACKGROUND",
+  }
+
   let loadNumber = 0;
 
   /**
@@ -14,7 +28,7 @@ export function addScript() {
     }
 
     const open = window.XMLHttpRequest.prototype.open;
-    logger.info("Activating HttpRequest Intercept...");
+    logger.debug("Activating HttpRequest Intercept...");
 
     window.XMLHttpRequest.prototype.open = function () {
       (<XMLHttpRequest>this).addEventListener("load", (e) => {
@@ -22,7 +36,7 @@ export function addScript() {
         const targetUrl = new URL(target.responseURL);
 
         if (!targetUrl.hostname.includes(location.hostname)) {
-          logger.info(`Ignoring HTTP request to: ${target.responseURL}`);
+          logger.debug(`Ignoring HTTP request to: ${target.responseURL}`);
           return;
         }
         if (
@@ -57,15 +71,10 @@ export function addScript() {
             data: parseJSON(target.responseText),
           };
 
-          document.dispatchEvent(
-            new CustomEvent("Interceptor_INTERCEPTED_REQUEST", {
-              detail: requestData,
-            })
-          );
-
+          logger.debug(`[xhr] Sending to background: ${JSON.stringify(requestData)}`);
           // Send to background script for external forwarding
           document.dispatchEvent(
-            new CustomEvent("Interceptor_SEND_TO_BACKGROUND", {
+            new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
               detail: {
                 type: "interceptedRequest",
                 data: {
@@ -81,12 +90,7 @@ export function addScript() {
           if (loadNumber++ === 0) {
             setTimeout(() => {
               document.dispatchEvent(
-                new CustomEvent("Interceptor_INTERCEPTED_REQUEST", {
-                  detail: requestData,
-                })
-              );
-              document.dispatchEvent(
-                new CustomEvent("Interceptor_SEND_TO_BACKGROUND", {
+                new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
                   detail: {
                     type: "interceptedRequest",
                     data: {
@@ -120,7 +124,7 @@ export function addScript() {
     }
 
     const originalFetch = window.fetch;
-    logger.info("Activating Fetch Intercept...");
+    logger.debug("Activating Fetch Intercept...");
 
     window.fetch = async function (...args) {
       const response = await originalFetch.apply(this, args);
@@ -149,15 +153,10 @@ export function addScript() {
           data: data,
         };
 
-        document.dispatchEvent(
-          new CustomEvent("Interceptor_INTERCEPTED_REQUEST", {
-            detail: requestData,
-          })
-        );
-
+        logger.debug(`[fetch] Sending to background: ${JSON.stringify(requestData)}`);
         // Send to background script for external forwarding
         document.dispatchEvent(
-          new CustomEvent("Interceptor_SEND_TO_BACKGROUND", {
+          new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
             detail: {
               data: {
                 status: requestData.status,

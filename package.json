@@ -82,11 +82,6 @@
 			"http://*/*",
 			"*://*.buff.market/*"
 		],
-		"externally_connectable": {
-			"matches": [
-				"https://*.rums.dev/*"
-			]
-		},
 		"permissions": [
 			"unlimitedStorage",
 			"storage",

@@ -13,11 +13,13 @@ class Logger {
   private logLevel: LogLevel = LogLevel.INFO
   private prefix: string = `[${EXTENSION_NAME}]`
 
-  private constructor() {}
+  private constructor(logLevel: LogLevel = LogLevel.INFO) {
+    this.logLevel = logLevel
+  }
 
-  static getInstance(): Logger {
+  static getInstance(logLevel: LogLevel = LogLevel.INFO): Logger {
     if (!Logger.instance) {
-      Logger.instance = new Logger()
+      Logger.instance = new Logger(logLevel)
     }
     return Logger.instance
   }
@@ -59,6 +61,6 @@ class Logger {
   }
 }
 
-export const logger = Logger.getInstance()
+export const logger = Logger.getInstance(LogLevel.DEBUG)
 export { LogLevel }
 
