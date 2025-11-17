@@ -9,32 +9,34 @@ export const MESSAGES = {
 }
 
 export const INJECTION_DOMAINS = [
-  "csfloat.com",
-  "skinport.com",
-  "skinbid.com",
-  "buff.market",
-  "buff.163.com",
-  "cs.money",
-  "dmarket.com",
-  "skinbaron.de",
-  "bitskins.com",
-  "shadowpay.com",
-  "waxpeer.com",
-  "swap.gg",
-  "white.market",
-  "tradeit.gg",
+  "aim.market",
   "avan.market",
-  "skinsmonkey.com",
-  "skinout.gg",
+  "bitskins.com",
+  "buff.163.com",
+  "buff.market",
+  "cs.money",
+  "csfloat.com",
+  "dmarket.com",
   "gamerpay.gg",
+  "shadowpay.com",
   "skin.place",
+  "skinbaron.de",
+  "skinbid.com",
+  "skinflow.gg",
+  "skinout.gg",
+  "skinport.com",
+  "skinsmonkey.com",
   "skinswap.com",
-  "skinflow.gg"
+  "swap.gg",
+  "tradeit.gg",
+  "waxpeer.com",
+  "white.market",
 ]
 
 export const TRACKING_API = [
   "csfloat.com/api/v1/listings",
   "cs.money/2.0/market/sell-orders",
   "cs.money/5.0/load_bots_inventory/730",
-  "buff.163.com/api/market/goods"
+  "buff.163.com/api/market/goods",
+  "aim.market/v1/api/graphql",
 ]

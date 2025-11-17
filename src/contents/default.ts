@@ -4,7 +4,7 @@ import { logger } from "@/lib/util/logger"
 import type { PlasmoCSConfig } from "plasmo"
 
 export const config: PlasmoCSConfig = {
-  matches: ["*://*.csfloat.com/*", "*://*.cs.money/*", "*://*.buff.163.com/*"],
+  matches: ["*://*.csfloat.com/*", "*://*.cs.money/*", "*://*.buff.163.com/*", "*://*.aim.market/*"],
   run_at: "document_end"
 }
 
