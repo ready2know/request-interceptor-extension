@@ -9,3 +9,4 @@ dist
 # Server example dependencies
 server-example/node_modules
 server-example/package-lock.json
+.superpowers/
