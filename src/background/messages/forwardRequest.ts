@@ -1,5 +1,7 @@
 import { logger } from "@/lib/util/logger"
 import { TRACKING_API } from "@/lib/util/globals"
+import { getHost, getApiKey, appendLogEntry } from "@/lib/util/storage"
+import type { LogEntry } from "@/lib/util/storage"
 import type { PlasmoMessaging } from "@plasmohq/messaging"
 
 export type ForwardRequestBody = {
@@ -7,7 +9,7 @@ export type ForwardRequestBody = {
   data: {
     status: number
     url: string
-    data: any
+    data: unknown
   }
 }
 
@@ -22,58 +24,84 @@ const handler: PlasmoMessaging.MessageHandler<
 > = async (req, res) => {
   logger.debug(`Background received request to forward: ${JSON.stringify(req.body)}`)
 
-  if (!TRACKING_API.some((url) => req.body?.data.url.includes(url))) {
-    res.send({
-      success: false,
-      error: "Not an allowed URL"
-    })
+  const body = req.body
+
+  if (!body) {
+    res.send({ success: false, error: "No request body provided" })
     return
   }
 
-  if (!req.body) {
-    res.send({
-      success: false,
-      error: "No request body provided"
-    })
+  const baseEntry: Omit<LogEntry, "forwarded" | "skipped"> = {
+    id: crypto.randomUUID(),
+    timestamp: Date.now(),
+    url: body.data.url,
+    status: body.data.status,
+    data: body.data.data
+  }
+
+  if (!TRACKING_API.some((url) => body.data.url.includes(url))) {
+    await appendLogEntry({
+      ...baseEntry,
+      forwarded: false,
+      skipped: true,
+      forwardError: "URL not in TRACKING_API"
+    }).catch(() => {})
+    res.send({ success: false, error: "Not an allowed URL" })
     return
+  }
+
+  const host = await getHost()
+
+  if (!host) {
+    await appendLogEntry({
+      ...baseEntry,
+      forwarded: false,
+      skipped: true,
+      forwardError: "No host configured"
+    }).catch(() => {})
+    res.send({ success: false, error: "No host configured" })
+    return
+  }
+
+  const apiKey = await getApiKey()
+  const headers: Record<string, string> = { "Content-Type": "application/json" }
+  if (apiKey) {
+    headers["Authorization"] = `Bearer ${apiKey}`
   }
 
   try {
-    const PARSING_SERVER = process.env.PLASMO_PUBLIC_PARSING_SERVER
-
-    logger.info(`Forwarding request to ${PARSING_SERVER}`)
-    const requestBody = {
+    logger.info(`Forwarding request to ${host}`)
+    const response = await fetch(`${host}/api/intercepted-request`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(req.body.data)
-    }
-    logger.info(`Request body: ${JSON.stringify(requestBody)}`)
-  
-
-    const response = await fetch(`${PARSING_SERVER}/api/intercepted-request`, requestBody)
+      headers,
+      body: JSON.stringify(body.data)
+    })
 
     if (response.ok) {
-      logger.debug("Successfully forwarded request to parsing server")
-      res.send({
-        success: true
-      })
+      logger.debug("Successfully forwarded request")
+      await appendLogEntry({ ...baseEntry, forwarded: true, skipped: false }).catch(() => {})
+      res.send({ success: true })
     } else {
-      logger.error(
-        `Failed to forward request: ${response.status}, ${response.statusText}`
-      )
-      res.send({
-        success: false,
-        error: `HTTP ${response.status}: ${response.statusText}`
-      })
+      const errorMsg = `HTTP ${response.status}: ${response.statusText}`
+      logger.error(`Failed to forward: ${errorMsg}`)
+      await appendLogEntry({
+        ...baseEntry,
+        forwarded: false,
+        skipped: false,
+        forwardError: errorMsg
+      }).catch(() => {})
+      res.send({ success: false, error: errorMsg })
     }
   } catch (error) {
-    logger.error(`Error forwarding request to parsing server: ${error}`)
-    res.send({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error"
-    })
+    const errorMsg = error instanceof Error ? error.message : "Unknown error"
+    logger.error(`Error forwarding: ${errorMsg}`)
+    await appendLogEntry({
+      ...baseEntry,
+      forwarded: false,
+      skipped: false,
+      forwardError: errorMsg
+    }).catch(() => {})
+    res.send({ success: false, error: errorMsg })
   }
 }
 
