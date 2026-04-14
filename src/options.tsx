@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { useStorage } from "@plasmohq/storage/hook"
 import * as Tabs from "@radix-ui/react-tabs"
 import { clearRequestLog } from "@/lib/util/storage"
@@ -24,9 +24,9 @@ function SettingsTab() {
   async function handleTestConnection() {
     setTestResult(null)
     const headers: Record<string, string> = { "Content-Type": "application/json" }
-    if (storedApiKey) headers["Authorization"] = `Bearer ${storedApiKey}`
+    if (apiKeyDraft) headers["Authorization"] = `Bearer ${apiKeyDraft}`
     try {
-      const response = await fetch(`${storedHost}/api/intercepted-request`, {
+      const response = await fetch(`${hostDraft}/api/intercepted-request`, {
         method: "POST",
         headers,
         body: JSON.stringify({ test: true })
@@ -115,8 +115,8 @@ function SettingsTab() {
         <button
           className="ml-auto rounded border border-gray-600 px-3 py-1.5 text-xs text-gray-400 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
           onClick={handleTestConnection}
-          disabled={!storedHost}
-          title={!storedHost ? "Configure a server URL first" : undefined}
+          disabled={!hostDraft}
+          title={!hostDraft ? "Configure a server URL first" : undefined}
         >
           Test connection
         </button>
@@ -132,9 +132,38 @@ function SettingsTab() {
 
 // ─── Log Tab ───────────────────────────────────────────────────────────────
 
+const EntryDetail = React.memo(function EntryDetail({ entry }: { entry: LogEntry }) {
+  const json = useMemo(() => {
+    if (entry.data === undefined) return undefined
+    const s = JSON.stringify(entry.data, null, 2)
+    return s.length > 10_000 ? s.slice(0, 10_000) + "\n… (truncated)" : s
+  }, [entry.data])
+
+  return (
+    <div className="px-2.5 py-2.5 pl-11 bg-gray-900 border-t border-gray-700 text-[11px] text-gray-400">
+      {entry.forwardError && (
+        <div className="text-red-400 mb-1">
+          <span className="text-purple-400">error:</span> {entry.forwardError}
+        </div>
+      )}
+      {json !== undefined ? (
+        <div>
+          <span className="text-purple-400">response:</span>{" "}
+          <span className="whitespace-pre-wrap break-all">{json}</span>
+        </div>
+      ) : (
+        !entry.forwardError && (
+          <span className="text-gray-600">No data</span>
+        )
+      )}
+    </div>
+  )
+})
+
 function LogTab() {
   const [requestLog] = useStorage<LogEntry[]>("requestLog", [])
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
+  const [isFlushing, setIsFlushing] = useState(false)
 
   function toggleExpand(id: string) {
     setExpandedIds((prev) => {
@@ -151,10 +180,18 @@ function LogTab() {
     <div className="p-5">
       <div className="flex justify-end mb-3">
         <button
-          className="rounded border border-red-500/60 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10"
-          onClick={() => clearRequestLog()}
+          className="rounded border border-red-500/60 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
+          disabled={isFlushing}
+          onClick={async () => {
+            setIsFlushing(true)
+            try {
+              await clearRequestLog()
+            } finally {
+              setIsFlushing(false)
+            }
+          }}
         >
-          Flush all logs
+          {isFlushing ? "Flushing…" : "Flush all logs"}
         </button>
       </div>
 
@@ -191,27 +228,7 @@ function LogTab() {
                   </span>
                 </div>
 
-                {isExpanded && (
-                  <div className="px-2.5 py-2.5 pl-11 bg-gray-900 border-t border-gray-700 text-[11px] text-gray-400">
-                    {entry.forwardError && (
-                      <div className="text-red-400 mb-1">
-                        <span className="text-purple-400">error:</span> {entry.forwardError}
-                      </div>
-                    )}
-                    {entry.data !== undefined ? (
-                      <div>
-                        <span className="text-purple-400">response:</span>{" "}
-                        <span className="whitespace-pre-wrap break-all">
-                          {JSON.stringify(entry.data, null, 2)}
-                        </span>
-                      </div>
-                    ) : (
-                      !entry.forwardError && (
-                        <span className="text-gray-600">No data</span>
-                      )
-                    )}
-                  </div>
-                )}
+                {isExpanded && <EntryDetail entry={entry} />}
               </div>
             )
           })}
