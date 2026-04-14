@@ -137,7 +137,7 @@ const EntryDetail = React.memo(function EntryDetail({ entry }: { entry: LogEntry
     if (entry.data === undefined) return undefined
     const s = JSON.stringify(entry.data, null, 2)
     return s.length > 10_000 ? s.slice(0, 10_000) + "\n… (truncated)" : s
-  }, [entry.data])
+  }, [entry.id])
 
   return (
     <div className="px-2.5 py-2.5 pl-11 bg-gray-900 border-t border-gray-700 text-[11px] text-gray-400">
