@@ -31,6 +31,11 @@ const handler: PlasmoMessaging.MessageHandler<
     return
   }
 
+  if (!body.data) {
+    res.send({ success: false, error: "No request data provided" })
+    return
+  }
+
   const baseEntry: Omit<LogEntry, "forwarded" | "skipped"> = {
     id: crypto.randomUUID(),
     timestamp: Date.now(),
@@ -40,11 +45,11 @@ const handler: PlasmoMessaging.MessageHandler<
   }
 
   if (!TRACKING_API.some((url) => body.data.url.includes(url))) {
+    // Log failures are non-fatal; never block the response path
     await appendLogEntry({
       ...baseEntry,
       forwarded: false,
-      skipped: true,
-      forwardError: "URL not in TRACKING_API"
+      skipped: true
     }).catch(() => {})
     res.send({ success: false, error: "Not an allowed URL" })
     return
@@ -56,8 +61,7 @@ const handler: PlasmoMessaging.MessageHandler<
     await appendLogEntry({
       ...baseEntry,
       forwarded: false,
-      skipped: true,
-      forwardError: "No host configured"
+      skipped: true
     }).catch(() => {})
     res.send({ success: false, error: "No host configured" })
     return

@@ -19,7 +19,9 @@ const pending = new Map<string, Promise<void>>()
 
 function serialise(key: string, fn: () => Promise<void>): Promise<void> {
   const previous = pending.get(key) ?? Promise.resolve()
-  const next = previous.then(fn, fn)
+  const next = previous.catch(() => {}).then(fn).finally(() => {
+    if (pending.get(key) === next) pending.delete(key)
+  })
   pending.set(key, next)
   return next
 }
@@ -40,5 +42,5 @@ export async function appendLogEntry(entry: LogEntry): Promise<void> {
 }
 
 export async function clearRequestLog(): Promise<void> {
-  await storage.set("requestLog", [])
+  return serialise("requestLog", () => storage.set("requestLog", []))
 }
