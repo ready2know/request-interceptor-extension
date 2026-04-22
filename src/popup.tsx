@@ -2,9 +2,9 @@ import "./popup.css";
 
 import { useStorage } from "@plasmohq/storage/hook";
 import * as Tabs from "@radix-ui/react-tabs";
-import type { LogEntry } from "@/lib/util/storage";
 import { LogPanel } from "@/components/LogPanel";
 import { SettingsPanel } from "@/components/SettingsPanel";
+import type { LogEntry } from "@/lib/util/storage";
 
 export default function Popup() {
 	const [requestLog] = useStorage<LogEntry[]>("requestLog", []);
