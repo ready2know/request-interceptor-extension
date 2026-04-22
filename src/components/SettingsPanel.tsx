@@ -27,6 +27,11 @@ export function SettingsPanel({ autoSave = false }: Props) {
 	useEffect(() => {
 		setApiKeyDraft(storedApiKey ?? "");
 	}, [storedApiKey]);
+	useEffect(() => {
+		if (!savedField) return;
+		const id = setTimeout(() => setSavedField(null), 1500);
+		return () => clearTimeout(id);
+	}, [savedField]);
 
 	const lastForwarded = (requestLog ?? []).find((e) => !e.skipped);
 	const isConnected = lastForwarded?.forwarded === true;
@@ -55,19 +60,14 @@ export function SettingsPanel({ autoSave = false }: Props) {
 		}
 	}
 
-	function flashSaved(field: "host" | "apiKey") {
-		setSavedField(field);
-		setTimeout(() => setSavedField(null), 1500);
-	}
-
 	async function saveHost() {
 		await setStoredHost(hostDraft);
-		flashSaved("host");
+		setSavedField("host");
 	}
 
 	async function saveApiKey() {
 		await setStoredApiKey(apiKeyDraft);
-		flashSaved("apiKey");
+		setSavedField("apiKey");
 	}
 
 	return (
@@ -94,7 +94,7 @@ export function SettingsPanel({ autoSave = false }: Props) {
 						<button
 							type="button"
 							className="rounded bg-purple-500 px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-purple-400"
-							onClick={() => setStoredHost(hostDraft)}
+							onClick={saveHost}
 						>
 							Save
 						</button>
@@ -142,7 +142,7 @@ export function SettingsPanel({ autoSave = false }: Props) {
 						<button
 							type="button"
 							className="rounded bg-purple-500 px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-purple-400"
-							onClick={() => setStoredApiKey(apiKeyDraft)}
+							onClick={saveApiKey}
 						>
 							Save
 						</button>
