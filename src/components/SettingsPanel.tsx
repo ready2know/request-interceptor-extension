@@ -161,11 +161,11 @@ export function SettingsPanel({ autoSave = false }: Props) {
 			</div>
 
 			{/* Connection status */}
-			<div className="flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800/50 p-4">
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-gray-700 bg-gray-800/50 p-4">
 				<div
 					className={`h-2 w-2 rounded-full flex-shrink-0 ${isConnected ? "bg-green-400" : "bg-gray-600"}`}
 				/>
-				<span className="text-sm text-gray-400">
+				<span className="text-sm text-gray-400 min-w-0 flex-1 truncate">
 					{lastForwarded
 						? isConnected
 							? `Connected · last forward ${new Date(lastForwarded.timestamp).toLocaleTimeString()}`
@@ -174,7 +174,7 @@ export function SettingsPanel({ autoSave = false }: Props) {
 				</span>
 				<button
 					type="button"
-					className="ml-auto rounded border border-gray-600 px-3 py-1.5 text-xs text-gray-400 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
+					className="flex-shrink-0 rounded border border-gray-600 px-3 py-1.5 text-xs text-gray-400 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed"
 					onClick={handleTestConnection}
 					disabled={!hostDraft}
 					title={!hostDraft ? "Configure a server URL first" : undefined}
@@ -183,7 +183,7 @@ export function SettingsPanel({ autoSave = false }: Props) {
 				</button>
 				{testResult && (
 					<span
-						className={`text-xs font-mono ${testResult.ok ? "text-green-400" : "text-red-400"}`}
+						className={`w-full text-xs font-mono break-all ${testResult.ok ? "text-green-400" : "text-red-400"}`}
 					>
 						{testResult.message}
 					</span>
