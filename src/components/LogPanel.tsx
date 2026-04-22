@@ -1,7 +1,6 @@
 import { useStorage } from "@plasmohq/storage/hook";
 import React, { useMemo, useState } from "react";
-import type { LogEntry } from "@/lib/util/storage";
-import { clearRequestLog } from "@/lib/util/storage";
+import { type LogEntry, clearRequestLog } from "@/lib/util/storage";
 
 const EntryDetail = React.memo(function EntryDetail({
 	entry,
@@ -48,6 +47,15 @@ export function LogPanel() {
 		});
 	}
 
+	async function handleFlush() {
+		setIsFlushing(true);
+		try {
+			await clearRequestLog();
+		} finally {
+			setIsFlushing(false);
+		}
+	}
+
 	const entries = requestLog ?? [];
 
 	return (
@@ -57,14 +65,7 @@ export function LogPanel() {
 					type="button"
 					className="rounded border border-red-500/60 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
 					disabled={isFlushing}
-					onClick={async () => {
-						setIsFlushing(true);
-						try {
-							await clearRequestLog();
-						} finally {
-							setIsFlushing(false);
-						}
-					}}
+					onClick={handleFlush}
 				>
 					{isFlushing ? "Flushing…" : "Flush all logs"}
 				</button>
