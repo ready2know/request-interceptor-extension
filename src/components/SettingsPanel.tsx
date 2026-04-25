@@ -10,12 +10,6 @@ type Props = {
 export function SettingsPanel({ autoSave = false }: Props) {
 	const hostInputId = useId();
 	const apiKeyInputId = useId();
-	const endpointInputId = useId();
-	const [allowedEndpoints, setStoredEndpoints] = useStorage<string[]>(
-		"allowedEndpoints",
-		TRACKING_API,
-	);
-	const [endpointDraft, setEndpointDraft] = useState("");
 	const [storedHost, setStoredHost] = useStorage<string>("host", "");
 	const [storedApiKey, setStoredApiKey] = useStorage<string>("apiKey", "");
 	const [hostDraft, setHostDraft] = useState("");
@@ -27,6 +21,12 @@ export function SettingsPanel({ autoSave = false }: Props) {
 	} | null>(null);
 	const [savedField, setSavedField] = useState<"host" | "apiKey" | null>(null);
 	const [requestLog] = useStorage<LogEntry[]>("requestLog", []);
+	const endpointInputId = useId();
+	const [allowedEndpoints, setStoredEndpoints] = useStorage<string[]>(
+		"allowedEndpoints",
+		TRACKING_API,
+	);
+	const [endpointDraft, setEndpointDraft] = useState("");
 
 	useEffect(() => {
 		setHostDraft(storedHost ?? "");
@@ -42,6 +42,7 @@ export function SettingsPanel({ autoSave = false }: Props) {
 
 	const lastForwarded = (requestLog ?? []).find((e) => !e.skipped);
 	const isConnected = lastForwarded?.forwarded === true;
+	const endpoints = allowedEndpoints ?? [];
 
 	async function handleTestConnection() {
 		setTestResult(null);
@@ -196,12 +197,12 @@ export function SettingsPanel({ autoSave = false }: Props) {
 					Tracked Endpoints
 				</label>
 				<div className="mb-2 rounded border border-gray-600 bg-gray-800 divide-y divide-gray-700 max-h-48 overflow-y-auto">
-					{(allowedEndpoints ?? []).length === 0 ? (
+					{endpoints.length === 0 ? (
 						<p className="px-3 py-2 text-xs text-gray-500 italic">
 							No endpoints configured
 						</p>
 					) : (
-						(allowedEndpoints ?? []).map((endpoint) => (
+						endpoints.map((endpoint) => (
 							<div
 								key={endpoint}
 								className="flex items-center gap-2 px-3 py-1.5"
