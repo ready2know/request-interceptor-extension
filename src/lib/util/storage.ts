@@ -50,12 +50,17 @@ export async function clearRequestLog(): Promise<void> {
 }
 
 export async function getAllowedEndpoints(): Promise<string[]> {
-	const stored = await storage.get<string[]>("allowedEndpoints");
-	if (stored === undefined) {
-		await storage.set("allowedEndpoints", TRACKING_API);
-		return TRACKING_API;
-	}
-	return stored;
+	let result: string[];
+	await serialise("allowedEndpoints", async () => {
+		const stored = await storage.get<string[]>("allowedEndpoints");
+		if (stored === undefined) {
+			await storage.set("allowedEndpoints", TRACKING_API);
+			result = TRACKING_API;
+		} else {
+			result = stored;
+		}
+	});
+	return result!;
 }
 
 export async function setAllowedEndpoints(list: string[]): Promise<void> {
