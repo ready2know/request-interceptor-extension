@@ -62,7 +62,3 @@ export async function getAllowedEndpoints(): Promise<string[]> {
 	});
 	return result;
 }
-
-export async function setAllowedEndpoints(list: string[]): Promise<void> {
-	return serialise("allowedEndpoints", () => storage.set("allowedEndpoints", list));
-}
