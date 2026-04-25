@@ -1,8 +1,12 @@
 import type { PlasmoMessaging } from "@plasmohq/messaging";
-import { TRACKING_API } from "@/lib/util/globals";
 import { logger } from "@/lib/util/logger";
 import type { LogEntry } from "@/lib/util/storage";
-import { appendLogEntry, getApiKey, getHost } from "@/lib/util/storage";
+import {
+	appendLogEntry,
+	getAllowedEndpoints,
+	getApiKey,
+	getHost,
+} from "@/lib/util/storage";
 
 export type ForwardRequestBody = {
 	type: string;
@@ -46,8 +50,22 @@ const handler: PlasmoMessaging.MessageHandler<
 		data: body.data.data,
 	};
 
-	if (!TRACKING_API.some((url) => body.data.url.includes(url))) {
-		// Log failures are non-fatal; never block the response path
+	let interceptedPath: string;
+	try {
+		const parsed = new URL(body.data.url);
+		interceptedPath = `${parsed.origin}${parsed.pathname}`;
+	} catch {
+		await appendLogEntry({
+			...baseEntry,
+			forwarded: false,
+			skipped: true,
+		}).catch(() => {});
+		res.send({ success: false, error: "Invalid URL" });
+		return;
+	}
+
+	const allowed = await getAllowedEndpoints();
+	if (!allowed.some((endpoint) => interceptedPath === endpoint)) {
 		await appendLogEntry({
 			...baseEntry,
 			forwarded: false,
@@ -74,7 +92,7 @@ const handler: PlasmoMessaging.MessageHandler<
 		"Content-Type": "application/json",
 	};
 	if (apiKey) {
-		headers["Authorization"] = `Bearer ${apiKey}`;
+		headers.Authorization = `Bearer ${apiKey}`;
 	}
 
 	try {
