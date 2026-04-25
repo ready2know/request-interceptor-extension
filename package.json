@@ -1,7 +1,7 @@
 {
 	"name": "cs2-market-tracker",
 	"displayName": "Request Interceptor",
-	"version": "1.0.1",
+	"version": "1.1.1",
 	"description": "Track CS2 skin market prices and trends",
 	"scripts": {
 		"preinstall": "lefthook install",

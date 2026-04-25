@@ -1,5 +1,5 @@
-import { Storage } from "@plasmohq/storage";
-import { TRACKING_API } from "@/lib/util/globals";
+import {Storage} from "@plasmohq/storage";
+import {TRACKING_API} from "@/lib/util/globals";
 
 export type LogEntry = {
 	id: string;
@@ -10,9 +10,10 @@ export type LogEntry = {
 	skipped: boolean;
 	forwardError?: string;
 	data?: unknown;
+	reason?: string;
 };
 
-const storage = new Storage();
+export const storage = new Storage({area: "local"});
 
 // Serialise concurrent writes to the same key to prevent read-modify-write races
 // in the MV3 service worker context.
@@ -31,17 +32,32 @@ function serialise(key: string, fn: () => Promise<void>): Promise<void> {
 }
 
 export async function getHost(): Promise<string> {
-	return (await storage.get<string>("host")) ?? "";
+	return (await storage.get<string>("host")) ?? "http://localhost:11000";
 }
 
 export async function getApiKey(): Promise<string> {
 	return (await storage.get<string>("apiKey")) ?? "";
 }
 
+const MAX_DATA_BYTES = 1000;
+
 export async function appendLogEntry(entry: LogEntry): Promise<void> {
 	return serialise("requestLog", async () => {
+		let { data, skipped } = entry;
+		if (skipped) {
+			data = undefined;
+		} else if(data) {
+			const json = JSON.stringify(data);
+			if (json.length > MAX_DATA_BYTES) {
+				data = json.slice(0, MAX_DATA_BYTES);
+			}
+		}
+
+		console.log("Saving entry:", entry)
+		console.log("Saving data:", data)
+
 		const current = (await storage.get<LogEntry[]>("requestLog")) ?? [];
-		await storage.set("requestLog", [entry, ...current].slice(0, 1000));
+		await storage.set("requestLog", [{ ...entry, data }, ...current].slice(0, 100));
 	});
 }
 

@@ -1,12 +1,7 @@
-import type { PlasmoMessaging } from "@plasmohq/messaging";
-import { logger } from "@/lib/util/logger";
-import type { LogEntry } from "@/lib/util/storage";
-import {
-	appendLogEntry,
-	getAllowedEndpoints,
-	getApiKey,
-	getHost,
-} from "@/lib/util/storage";
+import type {PlasmoMessaging} from "@plasmohq/messaging";
+import {logger} from "@/lib/util/logger";
+import type {LogEntry} from "@/lib/util/storage";
+import {appendLogEntry, getAllowedEndpoints, getApiKey, getHost,} from "@/lib/util/storage";
 
 export type ForwardRequestBody = {
 	type: string;
@@ -59,7 +54,8 @@ const handler: PlasmoMessaging.MessageHandler<
 			...baseEntry,
 			forwarded: false,
 			skipped: true,
-		}).catch(() => {});
+			reason: "failed to parse URL"
+		}).catch((err) => logger.error(`appendLogEntry failed: ${err}`));
 		res.send({ success: false, error: "Invalid URL" });
 		return;
 	}
@@ -70,7 +66,8 @@ const handler: PlasmoMessaging.MessageHandler<
 			...baseEntry,
 			forwarded: false,
 			skipped: true,
-		}).catch(() => {});
+			reason: "not in allowed endpoint"
+		}).catch((err) => logger.error(`appendLogEntry failed: ${err}`));
 		res.send({ success: false, error: "Not an allowed URL" });
 		return;
 	}
@@ -82,7 +79,8 @@ const handler: PlasmoMessaging.MessageHandler<
 			...baseEntry,
 			forwarded: false,
 			skipped: true,
-		}).catch(() => {});
+			reason: "host is not configured"
+		}).catch((err) => logger.error(`appendLogEntry failed: ${err}`));
 		res.send({ success: false, error: "No host configured" });
 		return;
 	}
@@ -104,12 +102,12 @@ const handler: PlasmoMessaging.MessageHandler<
 		});
 
 		if (response.ok) {
-			logger.debug("Successfully forwarded request");
+			logger.info("Successfully forwarded request");
 			await appendLogEntry({
 				...baseEntry,
 				forwarded: true,
 				skipped: false,
-			}).catch(() => {});
+			}).catch((err) => logger.error(`appendLogEntry failed: ${err}`));
 			res.send({ success: true });
 		} else {
 			const errorMsg = `HTTP ${response.status}: ${response.statusText}`;
@@ -119,7 +117,8 @@ const handler: PlasmoMessaging.MessageHandler<
 				forwarded: false,
 				skipped: false,
 				forwardError: errorMsg,
-			}).catch(() => {});
+				reason: `error: ${errorMsg}`,
+			}).catch((err) => logger.error(`appendLogEntry failed: ${err}`));
 			res.send({ success: false, error: errorMsg });
 		}
 	} catch (error) {
@@ -130,7 +129,8 @@ const handler: PlasmoMessaging.MessageHandler<
 			forwarded: false,
 			skipped: false,
 			forwardError: errorMsg,
-		}).catch(() => {});
+			reason: `error: ${errorMsg}`,
+		}).catch((err) => logger.error(`appendLogEntry failed: ${err}`));
 		res.send({ success: false, error: errorMsg });
 	}
 };

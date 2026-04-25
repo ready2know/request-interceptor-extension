@@ -1,6 +1,6 @@
 import { useStorage } from "@plasmohq/storage/hook";
 import React, { useMemo, useState } from "react";
-import { clearRequestLog, type LogEntry } from "@/lib/util/storage";
+import { clearRequestLog, storage, type LogEntry } from "@/lib/util/storage";
 
 const EntryDetail = React.memo(function EntryDetail({
 	entry,
@@ -34,9 +34,10 @@ const EntryDetail = React.memo(function EntryDetail({
 });
 
 export function LogPanel() {
-	const [requestLog] = useStorage<LogEntry[]>("requestLog", []);
+	const [requestLog] = useStorage<LogEntry[]>({key: "requestLog", instance: storage}, [], );
 	const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 	const [isFlushing, setIsFlushing] = useState(false);
+	const [hideSkipped, setHideSkipped] = useState(false);
 
 	function toggleExpand(id: string) {
 		setExpandedIds((prev) => {
@@ -56,11 +57,21 @@ export function LogPanel() {
 		}
 	}
 
-	const entries = requestLog ?? [];
+	const allEntries = requestLog ?? [];
+	const entries = hideSkipped ? allEntries.filter((e) => !e.skipped) : allEntries;
 
 	return (
 		<div className="p-5">
-			<div className="flex justify-end mb-3">
+			<div className="flex items-center justify-between mb-3">
+				<label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer select-none">
+					<input
+						type="checkbox"
+						checked={hideSkipped}
+						onChange={(e) => setHideSkipped(e.target.checked)}
+						className="accent-purple-500"
+					/>
+					Forwarded only
+				</label>
 				<button
 					type="button"
 					className="rounded border border-red-500/60 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
