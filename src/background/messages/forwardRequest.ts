@@ -1,112 +1,120 @@
-import { logger } from "@/lib/util/logger"
-import { TRACKING_API } from "@/lib/util/globals"
-import { getHost, getApiKey, appendLogEntry } from "@/lib/util/storage"
-import type { LogEntry } from "@/lib/util/storage"
-import type { PlasmoMessaging } from "@plasmohq/messaging"
+import type { PlasmoMessaging } from "@plasmohq/messaging";
+import { TRACKING_API } from "@/lib/util/globals";
+import { logger } from "@/lib/util/logger";
+import type { LogEntry } from "@/lib/util/storage";
+import { appendLogEntry, getApiKey, getHost } from "@/lib/util/storage";
 
 export type ForwardRequestBody = {
-  type: string
-  data: {
-    status: number
-    url: string
-    data: unknown
-  }
-}
+	type: string;
+	data: {
+		status: number;
+		url: string;
+		data: unknown;
+	};
+};
 
 export type ForwardRequestResponse = {
-  success: boolean
-  error?: string
-}
+	success: boolean;
+	error?: string;
+};
 
 const handler: PlasmoMessaging.MessageHandler<
-  ForwardRequestBody,
-  ForwardRequestResponse
+	ForwardRequestBody,
+	ForwardRequestResponse
 > = async (req, res) => {
-  logger.debug(`Background received request to forward: ${JSON.stringify(req.body)}`)
+	logger.debug(
+		`Background received request to forward: ${JSON.stringify(req.body)}`,
+	);
 
-  const body = req.body
+	const body = req.body;
 
-  if (!body) {
-    res.send({ success: false, error: "No request body provided" })
-    return
-  }
+	if (!body) {
+		res.send({ success: false, error: "No request body provided" });
+		return;
+	}
 
-  if (!body.data) {
-    res.send({ success: false, error: "No request data provided" })
-    return
-  }
+	if (!body.data) {
+		res.send({ success: false, error: "No request data provided" });
+		return;
+	}
 
-  const baseEntry: Omit<LogEntry, "forwarded" | "skipped"> = {
-    id: crypto.randomUUID(),
-    timestamp: Date.now(),
-    url: body.data.url,
-    status: body.data.status,
-    data: body.data.data
-  }
+	const baseEntry: Omit<LogEntry, "forwarded" | "skipped"> = {
+		id: crypto.randomUUID(),
+		timestamp: Date.now(),
+		url: body.data.url,
+		status: body.data.status,
+		data: body.data.data,
+	};
 
-  if (!TRACKING_API.some((url) => body.data.url.includes(url))) {
-    // Log failures are non-fatal; never block the response path
-    await appendLogEntry({
-      ...baseEntry,
-      forwarded: false,
-      skipped: true
-    }).catch(() => {})
-    res.send({ success: false, error: "Not an allowed URL" })
-    return
-  }
+	if (!TRACKING_API.some((url) => body.data.url.includes(url))) {
+		// Log failures are non-fatal; never block the response path
+		await appendLogEntry({
+			...baseEntry,
+			forwarded: false,
+			skipped: true,
+		}).catch(() => {});
+		res.send({ success: false, error: "Not an allowed URL" });
+		return;
+	}
 
-  const host = await getHost()
+	const host = await getHost();
 
-  if (!host) {
-    await appendLogEntry({
-      ...baseEntry,
-      forwarded: false,
-      skipped: true
-    }).catch(() => {})
-    res.send({ success: false, error: "No host configured" })
-    return
-  }
+	if (!host) {
+		await appendLogEntry({
+			...baseEntry,
+			forwarded: false,
+			skipped: true,
+		}).catch(() => {});
+		res.send({ success: false, error: "No host configured" });
+		return;
+	}
 
-  const apiKey = await getApiKey()
-  const headers: Record<string, string> = { "Content-Type": "application/json" }
-  if (apiKey) {
-    headers["Authorization"] = `Bearer ${apiKey}`
-  }
+	const apiKey = await getApiKey();
+	const headers: Record<string, string> = {
+		"Content-Type": "application/json",
+	};
+	if (apiKey) {
+		headers["Authorization"] = `Bearer ${apiKey}`;
+	}
 
-  try {
-    logger.info(`Forwarding request to ${host}`)
-    const response = await fetch(`${host}/api/intercepted-request`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body.data)
-    })
+	try {
+		logger.info(`Forwarding request to ${host}`);
+		const response = await fetch(`${host}/api/intercepted-request`, {
+			method: "POST",
+			headers,
+			body: JSON.stringify(body.data),
+		});
 
-    if (response.ok) {
-      logger.debug("Successfully forwarded request")
-      await appendLogEntry({ ...baseEntry, forwarded: true, skipped: false }).catch(() => {})
-      res.send({ success: true })
-    } else {
-      const errorMsg = `HTTP ${response.status}: ${response.statusText}`
-      logger.error(`Failed to forward: ${errorMsg}`)
-      await appendLogEntry({
-        ...baseEntry,
-        forwarded: false,
-        skipped: false,
-        forwardError: errorMsg
-      }).catch(() => {})
-      res.send({ success: false, error: errorMsg })
-    }
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : "Unknown error"
-    logger.error(`Error forwarding: ${errorMsg}`)
-    await appendLogEntry({
-      ...baseEntry,
-      forwarded: false,
-      skipped: false,
-      forwardError: errorMsg
-    }).catch(() => {})
-    res.send({ success: false, error: errorMsg })
-  }
-}
+		if (response.ok) {
+			logger.debug("Successfully forwarded request");
+			await appendLogEntry({
+				...baseEntry,
+				forwarded: true,
+				skipped: false,
+			}).catch(() => {});
+			res.send({ success: true });
+		} else {
+			const errorMsg = `HTTP ${response.status}: ${response.statusText}`;
+			logger.error(`Failed to forward: ${errorMsg}`);
+			await appendLogEntry({
+				...baseEntry,
+				forwarded: false,
+				skipped: false,
+				forwardError: errorMsg,
+			}).catch(() => {});
+			res.send({ success: false, error: errorMsg });
+		}
+	} catch (error) {
+		const errorMsg = error instanceof Error ? error.message : "Unknown error";
+		logger.error(`Error forwarding: ${errorMsg}`);
+		await appendLogEntry({
+			...baseEntry,
+			forwarded: false,
+			skipped: false,
+			forwardError: errorMsg,
+		}).catch(() => {});
+		res.send({ success: false, error: errorMsg });
+	}
+};
 
-export default handler
+export default handler;

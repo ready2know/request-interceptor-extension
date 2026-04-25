@@ -1,186 +1,190 @@
 export function addScript() {
-  const logger = {
-    info: (message: string) => {
-      console.info(`[Interceptor] ${message}`);
-    },
-    error: (message: string) => {
-      console.error(`[Interceptor] ${message}`);
-    },
-    debug: (message: string) => {
-      console.debug(`[Interceptor] ${message}`);
-    },
-  }
+	const logger = {
+		info: (message: string) => {
+			console.info(`[Interceptor] ${message}`);
+		},
+		error: (message: string) => {
+			console.error(`[Interceptor] ${message}`);
+		},
+		debug: (message: string) => {
+			console.debug(`[Interceptor] ${message}`);
+		},
+	};
 
-  const EVENTS = {
-    SEND_TO_BACKGROUND: "SEND_TO_BACKGROUND",
-  }
+	const EVENTS = {
+		SEND_TO_BACKGROUND: "SEND_TO_BACKGROUND",
+	};
 
-  let loadNumber = 0;
+	let loadNumber = 0;
 
-  /**
-   * Intercept XMLHttpRequests to get data from the requests.
-   * Older frameworks and libraries use XMLHttpRequests to fetch data.
-   */
-  function xmlHttpRequestIntercept() {
-    // Check if we've already intercepted XMLHttpRequest
-    if ((window as any).__Interceptor_XMLHttpRequest_Intercepted) {
-      return;
-    }
+	/**
+	 * Intercept XMLHttpRequests to get data from the requests.
+	 * Older frameworks and libraries use XMLHttpRequests to fetch data.
+	 */
+	function xmlHttpRequestIntercept() {
+		// Check if we've already intercepted XMLHttpRequest
+		if ((window as any).__Interceptor_XMLHttpRequest_Intercepted) {
+			return;
+		}
 
-    const open = window.XMLHttpRequest.prototype.open;
-    logger.debug("Activating HttpRequest Intercept...");
+		const open = window.XMLHttpRequest.prototype.open;
+		logger.debug("Activating HttpRequest Intercept...");
 
-    window.XMLHttpRequest.prototype.open = function () {
-      (<XMLHttpRequest>this).addEventListener("load", (e) => {
-        const target = <XMLHttpRequest>e.currentTarget;
-        const targetUrl = new URL(target.responseURL);
+		window.XMLHttpRequest.prototype.open = function () {
+			(<XMLHttpRequest>this).addEventListener("load", (e) => {
+				const target = <XMLHttpRequest>e.currentTarget;
+				const targetUrl = new URL(target.responseURL);
 
-        if (!targetUrl.hostname.includes(location.hostname)) {
-          logger.debug(`Ignoring HTTP request to: ${target.responseURL}`);
-          return;
-        }
-        if (
-          [".js", ".css", ".svg", ".proto"].some((ext) =>
-            targetUrl.pathname.endsWith(ext)
-          )
-        ) {
-          return;
-        }
+				if (!targetUrl.hostname.includes(location.hostname)) {
+					logger.debug(`Ignoring HTTP request to: ${target.responseURL}`);
+					return;
+				}
+				if (
+					[".js", ".css", ".svg", ".proto"].some((ext) =>
+						targetUrl.pathname.endsWith(ext),
+					)
+				) {
+					return;
+				}
 
-        const reponseHeaders = target.getAllResponseHeaders().split("\r\n");
+				const reponseHeaders = target.getAllResponseHeaders().split("\r\n");
 
-        function parseJSON(text: string): undefined | any {
-          try {
-            return JSON.parse(text);
-          } catch (_) {
-            logger.error(
-              `[Interceptor] Failed to parse JSON for ${target.responseURL} : ${text}`
-            );
-            return {
-              text: text,
-            };
-          }
-        }
+				function parseJSON(text: string): undefined | any {
+					try {
+						return JSON.parse(text);
+					} catch (_) {
+						logger.error(
+							`[Interceptor] Failed to parse JSON for ${target.responseURL} : ${text}`,
+						);
+						return {
+							text: text,
+						};
+					}
+				}
 
-        // request finished loading
-        if (target.readyState === 4) {
-          const requestData = {
-            status: target.status,
-            url: target.responseURL,
-            headers: reponseHeaders,
-            data: parseJSON(target.responseText),
-          };
+				// request finished loading
+				if (target.readyState === 4) {
+					const requestData = {
+						status: target.status,
+						url: target.responseURL,
+						headers: reponseHeaders,
+						data: parseJSON(target.responseText),
+					};
 
-          logger.debug(`[xhr] Sending to background: ${JSON.stringify(requestData)}`);
-          // Send to background script for external forwarding
-          document.dispatchEvent(
-            new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
-              detail: {
-                type: "interceptedRequest",
-                data: {
-                  url: target.responseURL,
-                  status: target.status,
-                  data: parseJSON(target.responseText),
-                },
-              },
-            })
-          );
+					logger.debug(
+						`[xhr] Sending to background: ${JSON.stringify(requestData)}`,
+					);
+					// Send to background script for external forwarding
+					document.dispatchEvent(
+						new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
+							detail: {
+								type: "interceptedRequest",
+								data: {
+									url: target.responseURL,
+									status: target.status,
+									data: parseJSON(target.responseText),
+								},
+							},
+						}),
+					);
 
-          // dispatch again on first page load
-          if (loadNumber++ === 0) {
-            setTimeout(() => {
-              document.dispatchEvent(
-                new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
-                  detail: {
-                    type: "interceptedRequest",
-                    data: {
-                      url: target.responseURL,
-                      status: target.status,
-                      data: parseJSON(target.responseText),
-                    },
-                  },
-                })
-              );
-            }, 500);
-          }
-        }
-      });
+					// dispatch again on first page load
+					if (loadNumber++ === 0) {
+						setTimeout(() => {
+							document.dispatchEvent(
+								new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
+									detail: {
+										type: "interceptedRequest",
+										data: {
+											url: target.responseURL,
+											status: target.status,
+											data: parseJSON(target.responseText),
+										},
+									},
+								}),
+							);
+						}, 500);
+					}
+				}
+			});
 
-      return open.apply(this, arguments);
-    };
+			return open.apply(this, arguments);
+		};
 
-    // Mark as intercepted
-    (window as any).__Interceptor_XMLHttpRequest_Intercepted = true;
-  }
+		// Mark as intercepted
+		(window as any).__Interceptor_XMLHttpRequest_Intercepted = true;
+	}
 
-  /**
-   * Some sites use the modern fetch API instead of XMLHttpRequest,
-   * so we need to intercept fetch requests as well.
-   */
-  function fetchIntercept() {
-    // Check if we've already intercepted fetch
-    if ((window as any).__Interceptor_Fetch_Intercepted) {
-      return;
-    }
+	/**
+	 * Some sites use the modern fetch API instead of XMLHttpRequest,
+	 * so we need to intercept fetch requests as well.
+	 */
+	function fetchIntercept() {
+		// Check if we've already intercepted fetch
+		if ((window as any).__Interceptor_Fetch_Intercepted) {
+			return;
+		}
 
-    const originalFetch = window.fetch;
-    logger.debug("Activating Fetch Intercept...");
+		const originalFetch = window.fetch;
+		logger.debug("Activating Fetch Intercept...");
 
-    window.fetch = async function (...args) {
-      const response = await originalFetch.apply(this, args);
-      const url = response.url;
-      const targetUrl = new URL(url);
+		window.fetch = async function (...args) {
+			const response = await originalFetch.apply(this, args);
+			const url = response.url;
+			const targetUrl = new URL(url);
 
-      if (!targetUrl.hostname.includes(location.hostname)) {
-        return response;
-      }
-      if (
-        [".js", ".css", ".svg", ".proto"].some((ext) =>
-          targetUrl.pathname.endsWith(ext)
-        )
-      ) {
-        return response;
-      }
+			if (!targetUrl.hostname.includes(location.hostname)) {
+				return response;
+			}
+			if (
+				[".js", ".css", ".svg", ".proto"].some((ext) =>
+					targetUrl.pathname.endsWith(ext),
+				)
+			) {
+				return response;
+			}
 
-      // Clone the response to be able to read its body multiple times
-      const clone = response.clone();
-      try {
-        const data = await clone.json();
-        const requestData = {
-          status: response.status,
-          url: url,
-          headers: Array.from(response.headers.entries()),
-          data: data,
-        };
+			// Clone the response to be able to read its body multiple times
+			const clone = response.clone();
+			try {
+				const data = await clone.json();
+				const requestData = {
+					status: response.status,
+					url: url,
+					headers: Array.from(response.headers.entries()),
+					data: data,
+				};
 
-        logger.debug(`[fetch] Sending to background: ${JSON.stringify(requestData)}`);
-        // Send to background script for external forwarding
-        document.dispatchEvent(
-          new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
-            detail: {
-              data: {
-                status: requestData.status,
-                url: requestData.url,
-                data: requestData.data,
-              },
-            },
-          })
-        );
-      } catch (_) {
-        logger.error(`Failed to parse JSON for ${url}`);
-      }
+				logger.debug(
+					`[fetch] Sending to background: ${JSON.stringify(requestData)}`,
+				);
+				// Send to background script for external forwarding
+				document.dispatchEvent(
+					new CustomEvent(EVENTS.SEND_TO_BACKGROUND, {
+						detail: {
+							data: {
+								status: requestData.status,
+								url: requestData.url,
+								data: requestData.data,
+							},
+						},
+					}),
+				);
+			} catch (_) {
+				logger.error(`Failed to parse JSON for ${url}`);
+			}
 
-      return response;
-    };
+			return response;
+		};
 
-    // Mark as intercepted
-    (window as any).__Interceptor_Fetch_Intercepted = true;
-  }
+		// Mark as intercepted
+		(window as any).__Interceptor_Fetch_Intercepted = true;
+	}
 
-  if (location.hostname === "gamerpay.gg") {
-    return;
-  }
+	if (location.hostname === "gamerpay.gg") {
+		return;
+	}
 
-  xmlHttpRequestIntercept();
-  fetchIntercept();
+	xmlHttpRequestIntercept();
+	fetchIntercept();
 }

@@ -1,42 +1,42 @@
-export const EXTENSION_NAME = "Interceptor"
+export const EXTENSION_NAME = "Interceptor";
 
 export const EVENTS = {
-  SEND_TO_BACKGROUND: "SEND_TO_BACKGROUND"
-}
+	SEND_TO_BACKGROUND: "SEND_TO_BACKGROUND",
+};
 
 export const MESSAGES = {
-  FORWARD_REQUEST: "forwardRequest"
-}
+	FORWARD_REQUEST: "forwardRequest",
+};
 
 export const INJECTION_DOMAINS = [
-  "aim.market",
-  "avan.market",
-  "bitskins.com",
-  "buff.163.com",
-  "buff.market",
-  "cs.money",
-  "csfloat.com",
-  "dmarket.com",
-  "gamerpay.gg",
-  "shadowpay.com",
-  "skin.place",
-  "skinbaron.de",
-  "skinbid.com",
-  "skinflow.gg",
-  "skinout.gg",
-  "skinport.com",
-  "skinsmonkey.com",
-  "skinswap.com",
-  "swap.gg",
-  "tradeit.gg",
-  "waxpeer.com",
-  "white.market",
-]
+	"aim.market",
+	"avan.market",
+	"bitskins.com",
+	"buff.163.com",
+	"buff.market",
+	"cs.money",
+	"csfloat.com",
+	"dmarket.com",
+	"gamerpay.gg",
+	"shadowpay.com",
+	"skin.place",
+	"skinbaron.de",
+	"skinbid.com",
+	"skinflow.gg",
+	"skinout.gg",
+	"skinport.com",
+	"skinsmonkey.com",
+	"skinswap.com",
+	"swap.gg",
+	"tradeit.gg",
+	"waxpeer.com",
+	"white.market",
+];
 
 export const TRACKING_API = [
-  "csfloat.com/api/v1/listings",
-  "cs.money/2.0/market/sell-orders",
-  "cs.money/5.0/load_bots_inventory/730",
-  "buff.163.com/api/market/goods",
-  "aim.market/v1/api/graphql",
-]
+	"csfloat.com/api/v1/listings",
+	"cs.money/2.0/market/sell-orders",
+	"cs.money/5.0/load_bots_inventory/730",
+	"buff.163.com/api/market/goods",
+	"aim.market/v1/api/graphql",
+];

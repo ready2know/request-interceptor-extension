@@ -1,6 +1,6 @@
 import { useStorage } from "@plasmohq/storage/hook";
 import React, { useMemo, useState } from "react";
-import { type LogEntry, clearRequestLog } from "@/lib/util/storage";
+import { clearRequestLog, type LogEntry } from "@/lib/util/storage";
 
 const EntryDetail = React.memo(function EntryDetail({
 	entry,
