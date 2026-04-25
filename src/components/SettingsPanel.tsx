@@ -1,6 +1,7 @@
 import { useStorage } from "@plasmohq/storage/hook";
 import { useEffect, useId, useState } from "react";
 import { TRACKING_API } from "@/lib/util/globals";
+import { storage } from "@/lib/util/storage";
 import type { LogEntry } from "@/lib/util/storage";
 
 type Props = {
@@ -10,8 +11,8 @@ type Props = {
 export function SettingsPanel({ autoSave = false }: Props) {
 	const hostInputId = useId();
 	const apiKeyInputId = useId();
-	const [storedHost, setStoredHost] = useStorage<string>("host", "http://localhost:11000");
-	const [storedApiKey, setStoredApiKey] = useStorage<string>("apiKey", "");
+	const [storedHost, setStoredHost] = useStorage<string>({key: "host", instance: storage}, "http://localhost:11000");
+	const [storedApiKey, setStoredApiKey] = useStorage<string>({key: "apiKey", instance: storage}, "");
 	const [hostDraft, setHostDraft] = useState("");
 	const [apiKeyDraft, setApiKeyDraft] = useState("");
 	const [showApiKey, setShowApiKey] = useState(false);
@@ -20,10 +21,10 @@ export function SettingsPanel({ autoSave = false }: Props) {
 		message: string;
 	} | null>(null);
 	const [savedField, setSavedField] = useState<"host" | "apiKey" | null>(null);
-	const [requestLog] = useStorage<LogEntry[]>("requestLog", []);
+	const [requestLog] = useStorage<LogEntry[]>({key: "requestLog", instance: storage}, []);
 	const endpointInputId = useId();
 	const [allowedEndpoints, setStoredEndpoints] = useStorage<string[]>(
-		"allowedEndpoints",
+		{key: "allowedEndpoints", instance: storage},
 		TRACKING_API,
 	);
 	const [endpointDraft, setEndpointDraft] = useState("");

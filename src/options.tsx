@@ -4,10 +4,11 @@ import { useStorage } from "@plasmohq/storage/hook";
 import * as Tabs from "@radix-ui/react-tabs";
 import { LogPanel } from "@/components/LogPanel";
 import { SettingsPanel } from "@/components/SettingsPanel";
+import { storage } from "@/lib/util/storage";
 import type { LogEntry } from "@/lib/util/storage";
 
 export default function OptionsPage() {
-	const [requestLog] = useStorage<LogEntry[]>("requestLog", []);
+	const [requestLog] = useStorage<LogEntry[]>({key: "requestLog", instance: storage}, []);
 	const entryCount = (requestLog ?? []).length;
 
 	return (

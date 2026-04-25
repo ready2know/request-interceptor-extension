@@ -45,7 +45,8 @@ export async function appendLogEntry(entry: LogEntry): Promise<void> {
 	return serialise("requestLog", async () => {
 		let { data, skipped } = entry;
 		if (skipped) {
-			data = undefined;
+			entry.data = undefined;
+			data = entry;
 		} else if(data) {
 			const json = JSON.stringify(data);
 			if (json.length > MAX_DATA_BYTES) {

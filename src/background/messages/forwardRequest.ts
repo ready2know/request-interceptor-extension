@@ -2,6 +2,7 @@ import type {PlasmoMessaging} from "@plasmohq/messaging";
 import {logger} from "@/lib/util/logger";
 import type {LogEntry} from "@/lib/util/storage";
 import {appendLogEntry, getAllowedEndpoints, getApiKey, getHost,} from "@/lib/util/storage";
+import {matchesEndpoint} from "@/lib/util/matchesEndpoint";
 
 export type ForwardRequestBody = {
 	type: string;
@@ -61,7 +62,8 @@ const handler: PlasmoMessaging.MessageHandler<
 	}
 
 	const allowed = await getAllowedEndpoints();
-	if (!allowed.some((endpoint) => interceptedPath === endpoint)) {
+
+	if (!allowed.some((endpoint) =>  matchesEndpoint(interceptedPath, endpoint))) {
 		await appendLogEntry({
 			...baseEntry,
 			forwarded: false,
