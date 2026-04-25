@@ -1,5 +1,6 @@
 import { useStorage } from "@plasmohq/storage/hook";
 import { useEffect, useId, useState } from "react";
+import { TRACKING_API } from "@/lib/util/globals";
 import type { LogEntry } from "@/lib/util/storage";
 
 type Props = {
@@ -9,6 +10,12 @@ type Props = {
 export function SettingsPanel({ autoSave = false }: Props) {
 	const hostInputId = useId();
 	const apiKeyInputId = useId();
+	const endpointInputId = useId();
+	const [allowedEndpoints, setStoredEndpoints] = useStorage<string[]>(
+		"allowedEndpoints",
+		TRACKING_API,
+	);
+	const [endpointDraft, setEndpointDraft] = useState("");
 	const [storedHost, setStoredHost] = useStorage<string>("host", "");
 	const [storedApiKey, setStoredApiKey] = useStorage<string>("apiKey", "");
 	const [hostDraft, setHostDraft] = useState("");
@@ -68,6 +75,26 @@ export function SettingsPanel({ autoSave = false }: Props) {
 	async function saveApiKey() {
 		await setStoredApiKey(apiKeyDraft);
 		setSavedField("apiKey");
+	}
+
+	async function addEndpoint() {
+		const trimmed = endpointDraft.trim();
+		let clean: string;
+		try {
+			const parsed = new URL(trimmed);
+			clean = `${parsed.origin}${parsed.pathname}`;
+		} catch {
+			return;
+		}
+		const current = allowedEndpoints ?? [];
+		if (current.includes(clean)) return;
+		await setStoredEndpoints([...current, clean]);
+		setEndpointDraft("");
+	}
+
+	async function deleteEndpoint(endpoint: string) {
+		const current = allowedEndpoints ?? [];
+		await setStoredEndpoints(current.filter((e) => e !== endpoint));
 	}
 
 	return (
@@ -158,6 +185,68 @@ export function SettingsPanel({ autoSave = false }: Props) {
 						</code>
 					</p>
 				) : null}
+			</div>
+
+			{/* Tracked Endpoints */}
+			<div className="mb-7">
+				<label
+					htmlFor={endpointInputId}
+					className="block text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2"
+				>
+					Tracked Endpoints
+				</label>
+				<div className="mb-2 rounded border border-gray-600 bg-gray-800 divide-y divide-gray-700 max-h-48 overflow-y-auto">
+					{(allowedEndpoints ?? []).length === 0 ? (
+						<p className="px-3 py-2 text-xs text-gray-500 italic">
+							No endpoints configured
+						</p>
+					) : (
+						(allowedEndpoints ?? []).map((endpoint) => (
+							<div
+								key={endpoint}
+								className="flex items-center gap-2 px-3 py-1.5"
+							>
+								<span className="flex-1 text-xs font-mono text-gray-200 truncate">
+									{endpoint}
+								</span>
+								<button
+									type="button"
+									className="flex-shrink-0 text-gray-500 hover:text-red-400 text-sm leading-none"
+									onClick={() => deleteEndpoint(endpoint)}
+									aria-label={`Remove ${endpoint}`}
+								>
+									×
+								</button>
+							</div>
+						))
+					)}
+				</div>
+				<div className="flex gap-2">
+					<input
+						id={endpointInputId}
+						type="url"
+						className="flex-1 rounded border border-gray-600 bg-gray-800 px-3 py-2 text-sm font-mono text-gray-200 placeholder-gray-600 focus:outline-none focus:border-purple-500"
+						value={endpointDraft}
+						onChange={(e) => setEndpointDraft(e.target.value)}
+						onKeyDown={(e) => {
+							if (e.key === "Enter") addEndpoint();
+						}}
+						placeholder="https://example.com/api/endpoint"
+					/>
+					<button
+						type="button"
+						className="rounded bg-purple-500 px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-purple-400 disabled:opacity-40 disabled:cursor-not-allowed"
+						onClick={addEndpoint}
+						disabled={!endpointDraft.trim()}
+					>
+						Add
+					</button>
+				</div>
+				<p className="mt-1.5 text-xs text-gray-500">
+					Matched against{" "}
+					<code className="text-blue-400">origin + pathname</code> of
+					intercepted URLs (query params ignored)
+				</p>
 			</div>
 
 			{/* Connection status */}
