@@ -34,9 +34,9 @@ export const INJECTION_DOMAINS = [
 ];
 
 export const TRACKING_API = [
-	"csfloat.com/api/v1/listings",
-	"cs.money/2.0/market/sell-orders",
-	"cs.money/5.0/load_bots_inventory/730",
-	"buff.163.com/api/market/goods",
-	"aim.market/v1/api/graphql",
+	"https://csfloat.com/api/v1/listings",
+	"https://cs.money/2.0/market/sell-orders",
+	"https://cs.money/5.0/load_bots_inventory/730",
+	"https://buff.163.com/api/market/goods",
+	"https://aim.market/v1/api/graphql",
 ];

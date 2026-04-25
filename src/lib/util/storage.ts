@@ -1,4 +1,5 @@
 import { Storage } from "@plasmohq/storage";
+import { TRACKING_API } from "@/lib/util/globals";
 
 export type LogEntry = {
 	id: string;
@@ -46,4 +47,17 @@ export async function appendLogEntry(entry: LogEntry): Promise<void> {
 
 export async function clearRequestLog(): Promise<void> {
 	return serialise("requestLog", () => storage.set("requestLog", []));
+}
+
+export async function getAllowedEndpoints(): Promise<string[]> {
+	const stored = await storage.get<string[]>("allowedEndpoints");
+	if (stored === undefined) {
+		await storage.set("allowedEndpoints", TRACKING_API);
+		return TRACKING_API;
+	}
+	return stored;
+}
+
+export async function setAllowedEndpoints(list: string[]): Promise<void> {
+	await storage.set("allowedEndpoints", list);
 }
